@@ -225,7 +225,7 @@ test("成果與資源從後台同步前台，保留原內容並隔離草稿、�
   function form(key: string) { return page.locator("#field-" + key); }
   async function synchronize() {
     h.context.refreshLibrary_();
-    await publicPage.clock.fastForward(60_100);
+    await publicPage.clock.fastForward(5 * 60_000 + 100);
   }
   const row = (title: string) => page.getByRole("row").filter({ hasText: title });
   const publicApp = () => publicPage.locator(".showcase-card").filter({ hasText: "公開成果測試" });
@@ -402,7 +402,7 @@ test("已開啟的前台可在新版後台發布與下架公告後自動更新",
   await page.getByRole("button", { name: "儲存", exact: true }).click();
   await expect(page.locator("#editor")).not.toBeVisible();
   h.context.refreshContent_();
-  await frontend.clock.fastForward(60_100);
+  await frontend.clock.fastForward(5 * 60_000 + 100);
   await expect(frontend.getByRole("link", { name: /整合後台同步測試/ })).toBeVisible();
 
   page.once("dialog", (dialog) => dialog.accept());
@@ -410,6 +410,6 @@ test("已開啟的前台可在新版後台發布與下架公告後自動更新",
     .getByRole("button", { name: "下架", exact: true }).click();
   await expect(page.getByRole("cell", { name: "已下架", exact: true })).toBeVisible();
   h.context.refreshContent_();
-  await frontend.clock.fastForward(60_100);
+  await frontend.clock.fastForward(5 * 60_000 + 100);
   await expect(frontend.getByText("最新公告將陸續更新。")).toBeVisible();
 });

@@ -192,3 +192,88 @@ test("桌機與手機的頁尾管理入口連至指定後台，且保留前台�
     await popup.close();
   }
 });
+
+test("公開快照只在使用它的可見頁面讀取，切換分頁或路由不重抓近期快照", async ({ page }) => {
+  const requests = { content: 0, library: 0 };
+  const { data } = snapshot();
+  await page.clock.install();
+  await page.addInitScript(() => {
+    let hidden = false;
+    Object.defineProperty(document, "visibilityState", {
+      get: () => hidden ? "hidden" : "visible",
+    });
+    document.addEventListener("test-toggle-visibility", () => {
+      hidden = !hidden;
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+  });
+  await page.route("**/api/content", (route) => {
+    requests.content += 1;
+    return route.fulfill({ json: data });
+  });
+  await page.route("**/api/library", (route) => {
+    requests.library += 1;
+    return route.fulfill({ status: 204 });
+  });
+  const toggleVisibility = () =>
+    page.evaluate(() => document.dispatchEvent(new Event("test-toggle-visibility")));
+
+  await page.goto("http://127.0.0.1:4173/about");
+  await expect(page.locator("main h1")).toBeVisible();
+  await page.clock.fastForward(301_000);
+  expect(requests).toEqual({ content: 0, library: 0 });
+
+  await page.getByRole("navigation", { name: "主要導覽" })
+    .getByRole("link", { name: "AI應用成果庫" }).click();
+  await expect(page.getByLabel("搜尋成果")).toBeVisible();
+  expect(requests).toEqual({ content: 0, library: 1 });
+
+  await page.getByLabel("搜尋成果").fill("會議");
+  await page.getByRole("navigation", { name: "主要導覽" })
+    .getByRole("link", { name: "AI學習資源" }).click();
+  await expect(page.getByLabel("搜尋學習資源")).toBeVisible();
+  await page.clock.fastForward(61_000);
+  expect(requests).toEqual({ content: 0, library: 1 });
+
+  await toggleVisibility();
+  await page.clock.fastForward(301_000);
+  expect(requests).toEqual({ content: 0, library: 1 });
+  await toggleVisibility();
+  await expect.poll(() => requests.library).toBe(2);
+
+  await page.getByRole("link", { name: "管理入口" }).click();
+  await expect(page).toHaveURL(/\/admin$/);
+  await page.clock.fastForward(301_000);
+  expect(requests).toEqual({ content: 0, library: 2 });
+
+  await page.getByRole("navigation", { name: "主要導覽" })
+    .getByRole("link", { name: "培力課程與活動" }).click();
+  await expect(page.locator(".course-card")).toHaveCount(1);
+  expect(requests).toEqual({ content: 1, library: 2 });
+  await page.clock.fastForward(61_000);
+  expect(requests).toEqual({ content: 1, library: 2 });
+
+  await toggleVisibility();
+  await page.clock.fastForward(301_000);
+  expect(requests).toEqual({ content: 1, library: 2 });
+  await toggleVisibility();
+  await expect.poll(() => requests.content).toBe(2);
+});
+
+test("手機首頁只在接近實務成果時載入成果快照", async ({ page }) => {
+  let libraryRequests = 0;
+  await page.setViewportSize({ width: 390, height: 640 });
+  await page.route("**/api/library", (route) => {
+    libraryRequests += 1;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const showcases = page.getByRole("region", { name: "實務成果" });
+  await expect(showcases).not.toBeInViewport();
+  expect(libraryRequests).toBe(0);
+
+  await showcases.getByRole("heading", { name: "實務成果" }).scrollIntoViewIfNeeded();
+  await expect(showcases.getByRole("link", { name: /把會議整理時間/ })).toBeInViewport();
+  expect(libraryRequests).toBe(1);
+});

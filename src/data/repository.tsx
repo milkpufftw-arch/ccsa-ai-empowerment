@@ -1,7 +1,7 @@
 import {
   createContext,
   useContext,
-  useEffect,
+  useCallback,
   useState,
   type ReactNode,
 } from "react";
@@ -10,6 +10,7 @@ import {
   type PublicSnapshot,
 } from "./public-contract.mjs";
 import { courses as demos, type Course } from "./content";
+import { useVisibleRefresh } from "./use-visible-refresh";
 
 export interface ContentRepository {
   load(signal?: AbortSignal): Promise<PublicSnapshot>;
@@ -46,9 +47,11 @@ const ContentContext = createContext<State>({
 const defaultRepository = new JsonContentRepository();
 export function ContentProvider({
   children,
+  enabled,
   repository = defaultRepository,
 }: {
   children: ReactNode;
+  enabled: boolean;
   repository?: ContentRepository;
 }) {
   const [state, setState] = useState<State>({
@@ -56,37 +59,22 @@ export function ContentProvider({
     loading: true,
     error: false,
   });
-  useEffect(() => {
-    let currentRequest: AbortController | undefined;
-    let disposed = false;
-    async function refresh() {
-      if (currentRequest) return;
-      const controller = new AbortController();
-      currentRequest = controller;
-      const timeout = window.setTimeout(() => controller.abort(), 12_000);
-      try {
-        const data = await repository.load(controller.signal);
-        if (!disposed) setState({ data, loading: false, error: false });
-      } catch {
-        if (!disposed) setState({ data: null, loading: false, error: true });
-      } finally {
-        window.clearTimeout(timeout);
-        currentRequest = undefined;
-      }
+  const refresh = useCallback(async (signal: AbortSignal) => {
+    const controller = new AbortController();
+    const abortRequest = () => controller.abort();
+    const timeout = window.setTimeout(abortRequest, 12_000);
+    signal.addEventListener("abort", abortRequest, { once: true });
+    try {
+      const data = await repository.load(controller.signal);
+      if (!signal.aborted) setState({ data, loading: false, error: false });
+    } catch {
+      if (!signal.aborted) setState({ data: null, loading: false, error: true });
+    } finally {
+      window.clearTimeout(timeout);
+      signal.removeEventListener("abort", abortRequest);
     }
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      disposed = true;
-      currentRequest?.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
   }, [repository]);
+  useVisibleRefresh(enabled, refresh);
   return (
     <ContentContext.Provider value={state}>{children}</ContentContext.Provider>
   );
