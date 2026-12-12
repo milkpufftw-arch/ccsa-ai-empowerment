@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { ArrowRight, ArrowUpRight, BookOpen, CalendarDays, Sparkles, Sprout } from "lucide-react";
 import { Link } from "react-router-dom";
 import Illustration from "../components/Illustration";
@@ -19,7 +20,26 @@ const destinations = [
   { icon: Sprout, to: "/seed", title: "種子機構招募與合作", description: "查看招募資訊及合作機構" },
 ];
 
-export default function Home() {
+export default function Home({ onShowcasesVisible }: { onShowcasesVisible: (visible: boolean) => void }) {
+  const showcasesSection = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const section = showcasesSection.current;
+    if (!section) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      onShowcasesVisible(true);
+      return () => onShowcasesVisible(false);
+    }
+
+    const observer = new IntersectionObserver(([entry]) => {
+      onShowcasesVisible(entry.isIntersecting);
+    }, { rootMargin: "0px 0px 80px 0px" });
+    observer.observe(section);
+    return () => {
+      observer.disconnect();
+      onShowcasesVisible(false);
+    };
+  }, [onShowcasesVisible]);
   const { data, loading, error } = useContent();
   const courses = siteCourses(data).slice(0, 2);
   const library = useLibrary();
@@ -78,7 +98,7 @@ export default function Home() {
       </section>
 
       <div className={`container ${styles.edition}`}>
-        <section className={styles.showcases} aria-labelledby="home-showcases">
+        <section ref={showcasesSection} className={styles.showcases} aria-labelledby="home-showcases">
           <div className={styles.sectionHeading}>
             <h2 id="home-showcases">實務成果</h2>
             <Link className={styles.textLink} to="/showcase">

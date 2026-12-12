@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useCallback, useState, type ReactNode } from "react";
 import { categories, resourceCategories, resources, showcases, type Showcase } from "./content";
 import {
   parseLinks, splitLines, validateLibrarySnapshot,
   type LibraryResource, type LibraryShowcase, type LibrarySnapshot,
 } from "./library-contract.mjs";
+import { useVisibleRefresh } from "./use-visible-refresh";
 
 type LibraryState =
   | { status: "loading" | "legacy" | "error"; data?: undefined }
@@ -11,43 +12,25 @@ type LibraryState =
 
 const LibraryContext = createContext<LibraryState>({ status: "loading" });
 
-export function LibraryProvider({ children }: { children: ReactNode }) {
+export function LibraryProvider({ children, enabled }: { children: ReactNode; enabled: boolean }) {
   const [state, setState] = useState<LibraryState>({ status: "loading" });
-  useEffect(() => {
-    let request: AbortController | undefined;
-    async function refresh() {
-      if (request) return;
-      const controller = new AbortController();
-      request = controller;
-      try {
-        const response = await fetch("/api/library", {
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12_000)]),
-          cache: "no-store",
-        });
-        if (controller.signal.aborted) return;
-        if (response.status === 204) setState({ status: "legacy" });
-        else if (response.ok) {
-          const data = validateLibrarySnapshot(await response.json());
-          if (!controller.signal.aborted) setState({ status: "live", data });
-        } else setState({ status: "error" });
-      } catch {
-        if (!controller.signal.aborted) setState({ status: "error" });
-      } finally {
-        request = undefined;
-      }
+  const refresh = useCallback(async (signal: AbortSignal) => {
+    try {
+      const response = await fetch("/api/library", {
+        signal: AbortSignal.any([signal, AbortSignal.timeout(12_000)]),
+        cache: "no-store",
+      });
+      if (signal.aborted) return;
+      if (response.status === 204) setState({ status: "legacy" });
+      else if (response.ok) {
+        const data = validateLibrarySnapshot(await response.json());
+        if (!signal.aborted) setState({ status: "live", data });
+      } else setState({ status: "error" });
+    } catch {
+      if (!signal.aborted) setState({ status: "error" });
     }
-    void refresh();
-    const timer = window.setInterval(() => void refresh(), 60_000);
-    const onVisible = () => {
-      if (document.visibilityState === "visible") void refresh();
-    };
-    document.addEventListener("visibilitychange", onVisible);
-    return () => {
-      request?.abort();
-      window.clearInterval(timer);
-      document.removeEventListener("visibilitychange", onVisible);
-    };
   }, []);
+  useVisibleRefresh(enabled, 5 * 60_000, refresh);
   return <LibraryContext.Provider value={state}>{children}</LibraryContext.Provider>;
 }
 

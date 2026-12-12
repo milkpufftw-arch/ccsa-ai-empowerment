@@ -225,7 +225,7 @@ test("成果與資源從後台同步前台，保留原內容並隔離草稿、�
   function form(key: string) { return page.locator("#field-" + key); }
   async function synchronize() {
     h.context.refreshLibrary_();
-    await publicPage.clock.fastForward(60_100);
+    await publicPage.clock.fastForward(5 * 60_000 + 100);
   }
   const row = (title: string) => page.getByRole("row").filter({ hasText: title });
   const publicApp = () => publicPage.locator(".showcase-card").filter({ hasText: "公開成果測試" });
