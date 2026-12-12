@@ -30,7 +30,7 @@ export function LibraryProvider({ children, enabled }: { children: ReactNode; en
       if (!signal.aborted) setState({ status: "error" });
     }
   }, []);
-  useVisibleRefresh(enabled, 5 * 60_000, refresh);
+  useVisibleRefresh(enabled, refresh);
   return <LibraryContext.Provider value={state}>{children}</LibraryContext.Provider>;
 }
 

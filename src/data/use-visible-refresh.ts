@@ -1,8 +1,9 @@
 import { useEffect, useRef } from "react";
 
+const REFRESH_INTERVAL_MS = 5 * 60_000;
+
 export function useVisibleRefresh(
   enabled: boolean,
-  intervalMs: number,
   refresh: (signal: AbortSignal) => Promise<void>,
 ) {
   const lastAttempt = useRef<number | null>(null);
@@ -19,9 +20,9 @@ export function useVisibleRefresh(
       if (request || document.visibilityState !== "visible") return;
 
       const elapsed = lastAttempt.current === null
-        ? intervalMs
+        ? REFRESH_INTERVAL_MS
         : Date.now() - lastAttempt.current;
-      timer = window.setTimeout(run, Math.max(0, intervalMs - elapsed));
+      timer = window.setTimeout(run, Math.max(0, REFRESH_INTERVAL_MS - elapsed));
     }
 
     async function run() {
@@ -49,5 +50,5 @@ export function useVisibleRefresh(
         request.abort();
       }
     };
-  }, [enabled, intervalMs, refresh]);
+  }, [enabled, refresh]);
 }

@@ -74,7 +74,7 @@ export function ContentProvider({
       signal.removeEventListener("abort", abortRequest);
     }
   }, [repository]);
-  useVisibleRefresh(enabled, 60_000, refresh);
+  useVisibleRefresh(enabled, refresh);
   return (
     <ContentContext.Provider value={state}>{children}</ContentContext.Provider>
   );

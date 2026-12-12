@@ -250,9 +250,11 @@ test("公開快照只在使用它的可見頁面讀取，切換分頁或路由�
     .getByRole("link", { name: "培力課程與活動" }).click();
   await expect(page.locator(".course-card")).toHaveCount(1);
   expect(requests).toEqual({ content: 1, library: 2 });
+  await page.clock.fastForward(61_000);
+  expect(requests).toEqual({ content: 1, library: 2 });
 
   await toggleVisibility();
-  await page.clock.fastForward(61_000);
+  await page.clock.fastForward(301_000);
   expect(requests).toEqual({ content: 1, library: 2 });
   await toggleVisibility();
   await expect.poll(() => requests.content).toBe(2);
