@@ -183,6 +183,49 @@
   background: #fbf2df;
 }
 
+.seedJump {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 20px;
+  padding: 6px 14px;
+  border: 1px solid #b8cdbb;
+  border-radius: 6px;
+  background: var(--intro-tint);
+  color: var(--intro-accent);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.seedJump:hover {
+  background: #e2eddf;
+}
+
+.seedStory h2 {
+  margin-bottom: 0;
+}
+
+.seedLink {
+  min-height: 44px;
+  margin-top: 8px;
+}
+
+.seedPartners {
+  scroll-margin-top: 90px;
+}
+
+.page .seedPartnersHeading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+.page .seedPartnersHeading .seedLink {
+  margin-top: 0;
+}
+
 .page :global(.plain-card),
 .page :global(.project-card),
 .page :global(.course-list .course-card),

@@ -1,8 +1,10 @@
 import { Link, useParams } from "react-router-dom";
 import { useState } from "react";
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   CalendarHeart,
   HeartHandshake,
   Sprout,
@@ -128,24 +130,25 @@ import {
   isDemoMode,
   ContentStatus,
 } from "../data/repository";
-import { RecruitmentPanel } from "./ManagedContent";
 export function Seed() {
-  const { data } = useContent();
+  const { data, loading, error } = useContent();
+  const organizations = data?.organizations ?? [];
+  const resultsUrl = data?.recruitment?.resultsUrl;
   return (
     <div className={styles.page}>
       <PublicIntro
-        label="種子機構招募與合作"
+        label="種子機構與合作"
         title="一起把可能種下"
         icon={Sprout}
         tone="green"
         description="從機構的日常需求出發，透過共學、實踐與交流，陪伴團隊找到適合自己的AI應用方式。"
-      />
+      >
+        <a className={styles.seedJump} href="#seed-partners">
+          查看合作機構 <ArrowDown size={16} aria-hidden="true" />
+        </a>
+      </PublicIntro>
       <div className="container section">
-        <ContentStatus />
-        <Notice>
-          招募時程及合作條件以已發布公告為準；申請請使用計畫既有的Google Forms。
-        </Notice>
-        <div className="editorial section">
+        <div className={`editorial ${styles.seedStory}`}>
           <div>
             <span className="eyebrow">A SHARED JOURNEY</span>
             <h2>
@@ -158,9 +161,9 @@ export function Seed() {
             <p>
               種子機構共學以兒少安置服務的實務需求為起點，探索AI可協助的工作情境，並透過經驗交流累積可參考的方法。
             </p>
-            <p>
-              參與對象規劃為兒少安置服務相關機構，實際資格與合作條件以CCSA後續正式公告為準。
-            </p>
+            <Link className={`text-link ${styles.seedLink}`} to="/about">
+              了解完整計畫 <ArrowRight size={18} aria-hidden="true" />
+            </Link>
           </div>
         </div>
         <SectionTitle eyebrow="WHAT WE EXPLORE" title="參與內容與合作方向" />
@@ -188,57 +191,55 @@ export function Seed() {
             不提供可辨識服務兒少的資料，不以AI取代專業決策。課程參與、成果分享、授權及審核等配合事項，待正式合作流程確認後公告。
           </p>
         </div>
-        <div className="grid two">
-          <div className="plain-card">
-            <h2>如何申請？</h2>
-            <RecruitmentPanel recruitment={data?.recruitment ?? null} />
-            <Link className="text-link" to="/about">
-              先了解完整計畫
-              <ArrowRight size={18} />
-            </Link>
+        <section
+          id="seed-partners"
+          className={`section ${styles.seedPartners}`}
+          aria-labelledby="seed-partners-title"
+          tabIndex={-1}
+        >
+          <div className={`section-title ${styles.seedPartnersHeading}`}>
+            <h2 id="seed-partners-title">合作機構</h2>
+            {resultsUrl && (
+              <a className={`text-link ${styles.seedLink}`} href={resultsUrl} target="_blank" rel="noopener noreferrer">
+                查看錄取公告 <ArrowUpRight size={18} aria-hidden="true" />
+              </a>
+            )}
           </div>
-          <div className="plain-card">
-            <h2>合作機構介紹</h2>
-            <p>
-              正式合作名單確認並取得公開授權後，將於此處介紹。成果庫中的機構名稱均為示範名稱，不代表實際合作關係。
-            </p>
-            <Link className="text-link" to="/showcase">
-              探索示範應用成果
-              <ArrowRight size={18} />
-            </Link>
-          </div>
-        </div>
-        <section className="section">
-          <SectionTitle eyebrow="OUR PARTNERS" title="合作機構" />
-          {!data?.organizations.length && (
+          <ContentStatus />
+          {!loading && !error && organizations.length === 0 && (
             <p>正式合作名單確認並取得公開授權後，將於此處介紹。</p>
           )}
-          <div className="grid three">
-            {data?.organizations.map((o) => (
-              <article className="plain-card" key={o.id}>
-                {o.logoUrl && (
-                  <img
-                    className="organization-logo"
-                    src={o.logoUrl}
-                    alt={`${o.name} Logo`}
-                    loading="lazy"
-                    referrerPolicy="no-referrer"
-                  />
-                )}
-                <span className="tag">
-                  {o.city}・{o.region}
-                </span>
-                <h3>
-                  <Link to={`/organizations/${o.id}`}>{o.name}</Link>
-                </h3>
-                <p>{o.summary}</p>
-                <Link className="text-link" to={`/organizations/${o.id}`}>
-                  認識機構
-                  <ArrowRight size={18} />
-                </Link>
-              </article>
-            ))}
-          </div>
+          {organizations.length > 0 && (
+            <div className="grid three">
+              {organizations.map((o) => (
+                <article className="plain-card" key={o.id}>
+                  {o.logoUrl && (
+                    <img
+                      className="organization-logo"
+                      src={o.logoUrl}
+                      alt={`${o.name} Logo`}
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  <span className="tag">
+                    {o.city}・{o.region}
+                  </span>
+                  <h3>
+                    <Link to={`/organizations/${o.id}`}>{o.name}</Link>
+                  </h3>
+                  <p>{o.summary}</p>
+                  <Link className="text-link" to={`/organizations/${o.id}`}>
+                    認識機構
+                    <ArrowRight size={18} aria-hidden="true" />
+                  </Link>
+                </article>
+              ))}
+            </div>
+          )}
+          <Link className={`text-link ${styles.seedLink}`} to="/showcase">
+            探索AI應用成果 <ArrowRight size={18} aria-hidden="true" />
+          </Link>
         </section>
       </div>
     </div>

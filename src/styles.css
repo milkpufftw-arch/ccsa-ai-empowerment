@@ -1370,6 +1370,9 @@ blockquote {
     left: 0;
     right: 0;
     top: 76px;
+    max-height: calc(100vh - 76px);
+    max-height: calc(100dvh - 76px);
+    overflow-y: auto;
     padding: 15px 24px 25px;
     background: #fffdf9;
     border-bottom: 1px solid var(--border);

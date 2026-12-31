@@ -1,63 +1,9 @@
 import { Link, useParams } from "react-router-dom";
 import { PageIntro } from "../components/UI";
 import { useContent, ContentStatus } from "../data/repository";
-import type { PublicRecruitment } from "../data/public-contract.mjs";
 import { NotFound } from "./Content";
 import { DEFAULT_ADMIN_URL } from "../config/site";
 
-export function RecruitmentPanel({
-  recruitment: r,
-}: {
-  recruitment: PublicRecruitment | null;
-}) {
-  if (!r) return <p>正式招募資訊尚待公告，請留意最新消息。</p>;
-  // YYYY-MM-DD comparison explicitly follows Taiwan calendar dates.
-  const today = new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Asia/Taipei",
-  }).format(new Date());
-  const open =
-    r.recruitmentStatus === "open" &&
-    !!r.startDate &&
-    !!r.endDate &&
-    today >= r.startDate &&
-    today <= r.endDate;
-  return (
-    <div className="managed-copy">
-      <p>{r.description}</p>
-      {r.startDate && (
-        <p>
-          招募期間：{r.startDate} 至 {r.endDate || "待公告"}（臺灣時間）
-        </p>
-      )}
-      {open ? (
-        <a
-          href={r.formUrl}
-          className="btn primary"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          前往Google Forms申請
-        </a>
-      ) : (
-        <p>
-          {r.recruitmentStatus === "announced"
-            ? "錄取結果已公告"
-            : r.recruitmentStatus === "closed" ||
-                (r.endDate && today > r.endDate)
-              ? "招募已截止"
-              : "目前未開放申請"}
-        </p>
-      )}
-      {r.resultsUrl && (
-        <p>
-          <a href={r.resultsUrl} target="_blank" rel="noopener noreferrer">
-            查看錄取公告
-          </a>
-        </p>
-      )}
-    </div>
-  );
-}
 export function OrganizationDetail() {
   const { id } = useParams(),
     { data, loading, error } = useContent();
@@ -121,8 +67,8 @@ export function AnnouncementDetail() {
         description={`${n.category}・${n.date}`}
       />
       <article className="container section managed-copy">
-        <Link className="text-link" to="/">
-          返回首頁
+        <Link className="text-link" to="/announcements">
+          返回公告列表
         </Link>
         <p>
           <strong>{n.summary}</strong>

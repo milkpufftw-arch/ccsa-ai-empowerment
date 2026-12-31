@@ -1,0 +1,54 @@
+.feed {
+  max-width: 52rem;
+}
+
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 2px solid #9f6a30;
+}
+
+.entry {
+  padding-block: clamp(18px, 3vw, 28px);
+  border-bottom: 1px solid var(--public-line);
+}
+
+.entry h2 {
+  font-size: clamp(1.13rem, 2vw, 1.45rem);
+  line-height: 1.45;
+}
+
+.entry a {
+  display: inline-block;
+  min-height: 44px;
+  padding-block: 7px;
+  text-underline-offset: 4px;
+}
+
+.entry a:is(:hover, :focus-visible) {
+  color: var(--public-blue);
+  text-decoration: underline;
+}
+
+.entry a svg {
+  display: inline-block;
+  margin-inline-start: 3px;
+  color: var(--public-blue);
+  vertical-align: -0.13em;
+}
+
+.meta,
+.summary {
+  color: var(--public-muted);
+}
+
+.meta {
+  font-size: 0.875rem;
+  line-height: 1.65;
+}
+
+.summary {
+  margin-top: 3px;
+  line-height: 1.75;
+}
