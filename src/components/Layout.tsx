@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { Menu, X, ArrowUpRight, ArrowUp } from "lucide-react";
 const links = [
   ["/about", "認識計畫"],
+  ["/announcements", "最新公告"],
   ["/seed", "AI種子機構"],
   ["/courses", "培力課程與活動"],
   ["/showcase", "AI應用成果庫"],
@@ -14,11 +15,9 @@ export default function Layout() {
   useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
-    const t = loc.pathname.startsWith("/showcase")
-      ? "AI應用成果庫"
-      : loc.pathname.startsWith("/courses")
-        ? "培力課程與活動"
-        : links.find(([p]) => p === loc.pathname)?.[1];
+    const t = links.find(([path]) =>
+      loc.pathname === path || loc.pathname.startsWith(`${path}/`),
+    )?.[1];
     document.title = `${t ? t + "｜" : ""}共創未來｜CCSA AI培力計畫`;
     requestAnimationFrame(() =>
       document
@@ -54,13 +53,13 @@ export default function Layout() {
             aria-label="主要導覽"
           >
             {links.map(([p, n]) => (
-              <NavLink key={p} to={p}>
+              <NavLink key={p} to={p} onClick={() => setOpen(false)}>
                 {n}
               </NavLink>
             ))}
           </nav>
           <Link className="header-cta" to="/seed">
-            一起參與
+            認識合作機構
             <ArrowUpRight size={17} />
           </Link>
         </div>

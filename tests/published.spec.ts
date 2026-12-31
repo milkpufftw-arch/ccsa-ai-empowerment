@@ -39,6 +39,7 @@ function snapshot() {
     recruitmentStatus: "open",
     startDate: "2020-01-01",
     endDate: "2099-12-31",
+    resultsUrl: "https://example.test/seed-results",
   });
   return { data: h.call("previewPublic").data, o, c, n };
 }
@@ -52,13 +53,23 @@ test("Apps Script匯出→公開網站：機構、課程、公告、既有表單
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/seed");
+    const hero = page.locator("section").filter({
+      has: page.getByRole("heading", { level: 1, name: "一起把可能種下" }),
+    });
+    const partnersLink = hero.getByRole("link", { name: "查看合作機構" });
+    await expect(partnersLink).toHaveAttribute("href", "#seed-partners");
+    await partnersLink.click();
+    await expect(page).toHaveURL(/\/seed#seed-partners$/);
     await expect(
       page.getByRole("heading", { name: "公開合作機構", exact: true }),
     ).toBeVisible();
     await expect(page.getByText("草稿機構不得公開")).toHaveCount(0);
     await expect(
-      page.getByRole("link", { name: "前往Google Forms申請" }),
-    ).toHaveAttribute("href", /1FAIpQLSdYOm/);
+      page.locator("#seed-partners").getByRole("link", { name: "查看錄取公告" }),
+    ).toHaveAttribute("href", "https://example.test/seed-results");
+    await expect(page.locator(`a[href="${data.recruitment.formUrl}"]`)).toHaveCount(0);
+    await expect(page.getByText(/如何申請|招募時程|參與對象規劃/)).toHaveCount(0);
+    await expect(page.getByText(/正式合作名單確認並取得公開授權後/)).toHaveCount(0);
     await page.goto("/organizations/" + o.id);
     await expect(page.locator("main h1")).toHaveText("公開合作機構");
     await page.goto("/courses");
@@ -86,6 +97,69 @@ test("Apps Script匯出→公開網站：機構、課程、公告、既有表單
     ).toBe(true);
     await expect(page.getByText("不得公開的審查內容")).toHaveCount(0);
   }
+});
+test("桌機與手機都能從公告列表找到已發布的歷史公告", async ({ page }) => {
+  const h = harness();
+  h.enable();
+  const publishedIds = new Map<number, string>();
+  for (const day of [3, 6, 1, 5, 2, 4, 7, 8]) {
+    const result = h.call("saveRecord", "Announcements", {
+      status: day === 7 ? "draft" : "published",
+      title: `測試公告 ${day}`,
+      category: "課程通知",
+      summary: "公告摘要",
+      content: "公告內容",
+      date: `2026-11-0${day}`,
+    });
+    expect(result.ok).toBe(true);
+    if (day === 8) {
+      expect(h.call("archiveRecord", "Announcements", result.data.id, result.data.version).ok).toBe(true);
+    } else if (day !== 7) {
+      publishedIds.set(day, result.data.id);
+    }
+  }
+  const data = h.call("previewPublic").data;
+  let requests = 0;
+  await page.route("**/api/content", (route) => {
+    requests += 1;
+    return route.fulfill({ json: data });
+  });
+  const detailPath = (day: number) => `/announcements/${publishedIds.get(day)}`;
+  const main = page.getByRole("main");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await expect(main.locator(`a[href="${detailPath(6)}"]`)).toBeVisible();
+    const homeRequests = requests;
+    await expect(main.locator(`a[href="${detailPath(1)}"]`)).toHaveCount(0);
+    await expect(main.getByRole("link", { name: "查看所有公告" })).toHaveAttribute("href", "/announcements");
+    if (width === 390) {
+      await page.getByRole("button", { name: "開啟選單" }).click();
+    }
+    await page.getByRole("navigation", { name: "主要導覽" })
+      .getByRole("link", { name: "最新公告" }).click();
+    await expect(page).toHaveURL(/\/announcements$/);
+    const entries = main.locator('a[href^="/announcements/"]');
+    await expect(entries).toHaveCount(6);
+    expect(await entries.evaluateAll((links) => links.map((link) => link.getAttribute("href"))))
+      .toEqual([6, 5, 4, 3, 2, 1].map(detailPath));
+    await main.getByRole("link", { name: /測試公告 1/ }).click();
+    await expect(page).toHaveURL(detailPath(1));
+    await expect(main.getByRole("heading", { level: 1 })).toHaveText("測試公告 1");
+    await main.getByRole("link", { name: "返回公告列表" }).click();
+    await expect(page).toHaveURL(/\/announcements$/);
+    expect(requests).toBe(homeRequests);
+  }
+});
+test("種子機構資料載入失敗時顯示錯誤，不顯示待公告訊息", async ({ page }) => {
+  await page.route("**/api/content", (route) =>
+    route.fulfill({ status: 503, body: "unavailable" }),
+  );
+  await page.goto("/seed");
+  await expect(page.getByRole("alert")).toHaveText(/暫時無法載入/);
+  await expect(page.getByRole("link", { name: "查看錄取公告" })).toHaveCount(0);
+  await expect(page.getByText(/正式招募資訊尚待公告/)).toHaveCount(0);
+  await expect(page.getByText(/正式合作名單確認並取得公開授權後/)).toHaveCount(0);
 });
 test("正式空資料與載入失敗不顯示示範課程，未知ID為站內404", async ({
   page,

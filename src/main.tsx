@@ -14,6 +14,7 @@ import {
   AdminEntry,
 } from "./pages/ManagedContent";
 import Home from "./pages/Home";
+import Announcements from "./pages/Announcements";
 import { Showcase, ShowcaseDetail, Resources } from "./pages/Library";
 import {
   About,
@@ -35,6 +36,7 @@ function getSiteRoutes(onShowcasesVisible: (visible: boolean) => void): RouteObj
         { path: "about", element: <About /> },
         { path: "seed", element: <Seed />, handle: { content: true } },
         { path: "organizations/:id", element: <OrganizationDetail />, handle: { content: true } },
+        { path: "announcements", element: <Announcements />, handle: { content: true } },
         { path: "announcements/:id", element: <AnnouncementDetail />, handle: { content: true } },
         { path: "admin", element: <AdminEntry /> },
         { path: "courses", element: <Courses />, handle: { content: true } },

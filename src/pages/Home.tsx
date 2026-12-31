@@ -11,13 +11,14 @@ import {
   siteCourses,
   useContent,
 } from "../data/repository";
+import { sortAnnouncementsByDate } from "./Announcements";
 import styles from "./Home.module.css";
 
 const destinations = [
   { icon: Sparkles, to: "/showcase", title: "AI 應用成果庫", description: "查看機構的實務案例" },
   { icon: BookOpen, to: "/resources", title: "AI 學習資源", description: "找操作指引與學習素材" },
   { icon: CalendarDays, to: "/courses", title: "培力課程與活動", description: "查詢課程與報名資訊" },
-  { icon: Sprout, to: "/seed", title: "種子機構招募與合作", description: "查看招募資訊及合作機構" },
+  { icon: Sprout, to: "/seed", title: "種子機構與合作", description: "認識合作機構與共學方向" },
 ];
 
 export default function Home({ onShowcasesVisible }: { onShowcasesVisible: (visible: boolean) => void }) {
@@ -44,10 +45,7 @@ export default function Home({ onShowcasesVisible }: { onShowcasesVisible: (visi
   const courses = siteCourses(data).slice(0, 2);
   const library = useLibrary();
   const [leadShowcase, ...moreShowcases] = library.showcases.slice(0, 3);
-  const announcements = (data?.announcements ?? [])
-    .slice()
-    .sort((a, b) => b.date.localeCompare(a.date))
-    .slice(0, 5);
+  const announcements = sortAnnouncementsByDate(data?.announcements ?? []).slice(0, 5);
 
   return (
     <div className={styles.home}>
@@ -161,6 +159,9 @@ export default function Home({ onShowcasesVisible }: { onShowcasesVisible: (visi
         <section className={styles.news} aria-label="計畫新鮮事">
           <div className={styles.sectionHeading}>
             <h2>最新公告</h2>
+            <Link className={styles.textLink} to="/announcements">
+              查看所有公告 <ArrowRight size={16} aria-hidden="true" />
+            </Link>
           </div>
           {loading && <p role="status">公告載入中…</p>}
           {error && <p role="alert">公告暫時無法載入，請稍後重新整理。</p>}
